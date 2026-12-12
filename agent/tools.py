@@ -11,6 +11,7 @@ from langgraph.types import interrupt
 from agent.backends import Backend
 
 MIN_MEMORY_MIB = 256
+MAX_DISK_GROW_GIB = 64  # per call; disk growth is irreversible, so larger jumps need a human to do them
 
 
 def _json(payload: dict[str, Any]) -> str:
@@ -50,19 +51,28 @@ def check_resize(
     changes: dict[str, dict[str, Any]] = {}
     problems: list[str] = []
     if cores is not None and cores != current.get("cores"):
-        if not 1 <= cores <= (host.get("cores") or cores):
-            problems.append(f"cores must be between 1 and the host's {host.get('cores')}")
+        if not host.get("cores"):
+            problems.append("host core count is unknown, so cores can't be validated")
+        elif not 1 <= cores <= host["cores"]:
+            problems.append(f"cores must be between 1 and the host's {host['cores']}")
         changes["cores"] = {"from": current.get("cores"), "to": cores}
     if memory_mib is not None and memory_mib != current.get("memory_mib"):
         if memory_mib < MIN_MEMORY_MIB:
             problems.append(f"memory must be at least {MIN_MEMORY_MIB} MiB")
-        if host.get("memory_mib") and memory_mib > host["memory_mib"]:
+        if not host.get("memory_mib"):
+            problems.append("host memory is unknown, so memory can't be validated")
+        elif memory_mib > host["memory_mib"]:
             problems.append(f"memory can't exceed the host's {host['memory_mib']} MiB")
         changes["memory_mib"] = {"from": current.get("memory_mib"), "to": memory_mib}
     if disk_gib is not None:
         size = current.get("disk_total_gib") or 0
         if disk_gib <= size:
             problems.append(f"disk can only grow (currently {size} GiB); Proxmox can't shrink a container disk")
+        elif disk_gib - size > MAX_DISK_GROW_GIB:
+            problems.append(
+                f"disk can grow by at most {MAX_DISK_GROW_GIB} GiB per request (asked for {disk_gib - size:g}); "
+                "growth is irreversible"
+            )
         else:
             changes["disk_gib"] = {"from": size, "to": disk_gib}
     if not changes and not problems:

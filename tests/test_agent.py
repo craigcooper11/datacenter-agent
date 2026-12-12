@@ -217,6 +217,11 @@ def test_check_resize_rules():
     assert check_resize(MEDIA, HOST, cores=16, memory_mib=None, disk_gib=None)[1]  # more than the host
     assert check_resize(MEDIA, HOST, None, memory_mib=128, disk_gib=None)[1]  # below the minimum
     assert check_resize(MEDIA, HOST, cores=2, memory_mib=2048, disk_gib=None)[1]  # nothing to change
+    assert check_resize(MEDIA, {}, None, memory_mib=3072, disk_gib=None)[1]  # host memory unreadable
+    assert check_resize(MEDIA, {"memory_mib": 0}, None, memory_mib=3072, disk_gib=None)[1]
+    assert check_resize(MEDIA, {}, cores=4, memory_mib=None, disk_gib=None)[1]  # host cores unreadable
+    assert check_resize(MEDIA, HOST, None, None, disk_gib=8 + 65)[1]  # growth above the cap
+    assert not check_resize(MEDIA, HOST, None, None, disk_gib=8 + 64)[1]
 
 
 def test_approved_resize_executes_through_the_gate():

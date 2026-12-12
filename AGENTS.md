@@ -96,7 +96,7 @@ and a Viewer `GRAFANA_SERVICE_ACCOUNT_TOKEN`, not the whole `.env`. Callers must
 `langchain_mcp_adapters.client.MultiServerMCPClient`.
 
 **proxmoxer auth** — use a scoped API token, not the root user: read access everywhere
-(`PVEAuditor` on `/`), `VM.PowerMgmt` only on the containers in `PROXMOX_MANAGED_VMIDS`. This
+(`PVEAuditor` on `/`), a role with `VM.PowerMgmt` (restart) plus `VM.Config.CPU`, `VM.Config.Memory`, `VM.Config.Disk` and `Datastore.AllocateSpace` (resize) only on the containers in `PROXMOX_MANAGED_VMIDS`. This
 keeps the token's blast radius small even before the code-level scope check or the approval gate
 come into play.
 
